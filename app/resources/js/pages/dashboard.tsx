@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/page-header';
+import AppLayout from '@/layouts/app-layout';
+
 export default function Dashboard() {
-    return (
-        <main className="p-6">
-            <h1 className="text-title">Dashboard</h1>
-        </main>
-    );
+    return <PageHeader title="Dashboard" />;
 }
+
+Dashboard.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

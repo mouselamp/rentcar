@@ -37,7 +37,7 @@ function toggleTheme() {
     window.dispatchEvent(new Event(changeEvent));
 }
 
-export function useTheme(): { theme: Theme; toggle(): void } {
+export function useTheme(): { theme: Theme; toggle: () => void } {
     const theme = useSyncExternalStore<Theme>(subscribe, readTheme, () => 'light');
     return { theme, toggle: toggleTheme };
 }
