@@ -1,4 +1,6 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TokenMismatch;
+use laravel::prelude::Redirect;
 use laravel::{Application, inertia};
 
 use crate::http::middleware::HandleInertiaRequests;
@@ -24,6 +26,15 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
+            });
+        })
+        .with_errors(|errors, _| {
+            errors.render(|_: &TokenMismatch, request, _| {
+                request.header("X-Inertia").map(|_| {
+                    Redirect::back()
+                        .status(303)
+                        .with("status", "Sesi Anda berakhir. Silakan masuk lagi.")
+                })
             });
         })
 }
