@@ -1,3 +1,4 @@
+pub mod banks;
 pub mod dashboard;
 pub mod passwords;
 pub mod profile;

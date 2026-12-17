@@ -1,0 +1,182 @@
+use app::models::{Bank, User};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+async fn bank(code: &str, name: &str) -> laravel::Result<Bank> {
+    create!(Bank::factory() { code: code, name: name }).await
+}
+
+#[laravel::test]
+async fn bank_list_requires_login(app: Application) {
+    app.get("/banks").await.assert_redirect_to("/login");
+    app.delete("/banks/1").await.assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn bank_list_excludes_soft_deleted(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    bank("TBNK00001", "Bank Satu").await?;
+    bank("TBNK00002", "Bank Dua").await?;
+    let mut gone = bank("TBNK00003", "Bank Tiga").await?;
+    update!(gone {
+        deleted_at: laravel::now()
+    })
+    .await?;
+
+    app.get("/banks")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("banks/index")
+        .equals("banks.total", 2);
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_list_defaults_to_15_per_page_sorted_by_code(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    for number in 1..=16 {
+        bank(&format!("TBNK{number:06}"), &format!("Bank {number}")).await?;
+    }
+
+    app.get("/banks")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("banks.data", 15)
+        .equals("banks.total", 16)
+        .equals("banks.data.0.code", "TBNK000001")
+        .equals(
+            "filters",
+            json!({ "q": null, "sort": "code", "dir": "asc", "per_page": 15 }),
+        );
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_list_searches_code_and_name_case_insensitively(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    bank("TBNK000001", "Bank Nusantara").await?;
+    bank("TBNK000002", "Bank Pelita").await?;
+    bank("BNK000003", "Bank Lentera").await?;
+
+    app.get("/banks?q=NUSANTARA")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("banks.total", 1)
+        .equals("banks.data.0.code", "TBNK000001");
+    app.get("/banks?q=bnk000003")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("banks.total", 1)
+        .equals("banks.data.0.name", "Bank Lentera");
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_search_treats_wildcards_and_quotes_literally(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    bank("TBNK000001", "Bank 100% Syariah").await?;
+    bank("TBNK000002", "Bank 1000 Pulau").await?;
+
+    app.get("/banks?q=100%25")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("banks.total", 1)
+        .equals("banks.data.0.name", "Bank 100% Syariah");
+    app.get("/banks?q=a_b")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("banks.total", 0);
+    app.get("/banks?q=O%27Neil").acting_as(&user).await.assert_ok();
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_list_sorts_by_name_descending(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    bank("TBNK000001", "Bank Alfa").await?;
+    bank("TBNK000002", "Bank Zeta").await?;
+    bank("TBNK000003", "Bank Mega").await?;
+
+    app.get("/banks?sort=name&dir=desc")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("banks.data.0.name", "Bank Zeta")
+        .equals("banks.data.2.name", "Bank Alfa")
+        .equals("filters.sort", "name")
+        .equals("filters.dir", "desc");
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_list_ignores_invalid_query_values(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    bank("TBNK000001", "Bank Alfa").await?;
+    bank("TBNK000002", "Bank Beta").await?;
+
+    app.get("/banks?sort=password&dir=sideways&per_page=7")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals(
+            "filters",
+            json!({ "q": null, "sort": "code", "dir": "asc", "per_page": 15 }),
+        );
+    app.get("/banks?page=999")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("banks.data", 0)
+        .equals("banks.total", 2);
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_bank_soft_deletes_it(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let target = bank("TBNK000001", "Bank Alfa").await?;
+
+    app.delete(format!("/banks/{}", target.id))
+        .acting_as(&user)
+        .from("/banks")
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .flash("success", "Bank TBNK000001 dihapus.")
+        .equals("banks.total", 0);
+
+    let stored = Bank::query().filter(Bank::id.eq(target.id)).first_or_fail().await?;
+    assert!(stored.deleted_at.is_some());
+    assert_eq!(stored.deleted_by, Some(user.id as i64));
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_deleted_bank_returns_404(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut gone = bank("TBNK000001", "Bank Alfa").await?;
+    update!(gone {
+        deleted_at: laravel::now()
+    })
+    .await?;
+
+    app.delete(format!("/banks/{}", gone.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    Ok(())
+}

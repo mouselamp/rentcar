@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { Icon, type IconName } from './icon';
 import { Spinner } from './spinner';
 
@@ -9,7 +9,7 @@ const variants = {
     danger: 'border-transparent bg-danger text-on-danger enabled:hover:bg-danger-hover',
 };
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ComponentPropsWithRef<'button'> {
     variant?: keyof typeof variants;
     size?: 'md' | 'sm';
     icon?: IconName;

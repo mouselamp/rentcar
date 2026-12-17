@@ -1,7 +1,8 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
+use laravel::routing::resource;
 
-use crate::http::handlers::{dashboard, passwords, profile, sessions};
+use crate::http::handlers::{banks, dashboard, passwords, profile, sessions};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -14,8 +15,7 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", sessions::destroy);
         route.get("/profile", profile::edit);
         route.put("/profile/password", passwords::update);
-        // The Bank list is registered here once its handler is ready.
-        route.get("/banks", async || laravel::abort(404));
+        resource!(banks);
     });
 
     route.fallback(async || laravel::abort(404));
