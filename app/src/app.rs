@@ -2,6 +2,8 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::Redirect;
 use laravel::{Application, inertia};
+use spatie_pdf::drivers::GotenbergDriver;
+use spatie_pdf::{PdfBuilder, PdfFactory, service_provider};
 
 use crate::http::middleware::HandleInertiaRequests;
 use crate::models::ActiveUsers;
@@ -10,7 +12,14 @@ use crate::routes;
 laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
+    // Gotenberg renders the PDF exports; the URL is only read when a PDF is actually requested.
+    let gotenberg = std::env::var("GOTENBERG_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_owned());
+    let pdf = PdfFactory::new(PdfBuilder::new(GotenbergDriver::new(gotenberg)));
+
     Application::configure()
+        .with_providers(move |providers| {
+            providers.add(service_provider(pdf.clone()));
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {

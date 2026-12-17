@@ -4,4 +4,6 @@ pub mod passwords;
 pub mod profile;
 pub mod sessions;
 pub mod vehicle_status;
+pub mod vehicle_status_pdf;
+pub mod vehicle_status_xlsx;
 pub mod vehicles;
