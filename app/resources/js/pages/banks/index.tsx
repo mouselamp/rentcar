@@ -75,7 +75,7 @@ export default function BanksIndex({ banks, filters }: Props) {
             mobileSubtitle: true,
             render: (row) => <span className="font-medium">{row.code}</span>,
         },
-        { key: 'name', header: 'Nama bank', sortable: true, mobileTitle: true },
+        { key: 'name', header: 'Nama', sortable: true, mobileTitle: true },
         { key: 'branch_name', header: 'Nama cabang', sortable: true },
         { key: 'description', header: 'Deskripsi', wrap: true },
     ];

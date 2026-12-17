@@ -1,12 +1,29 @@
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Inertia, Page, props};
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::models::{Bank, User};
 use crate::support::listing::{ListQuery, SortDir};
+
+#[laravel::input(fills = Bank)]
+#[validate(authenticated)]
+pub struct BankForm {
+    #[validate(
+        required.message("Nama wajib diisi."),
+        max_length(255).message("Nama maksimal 255 karakter.")
+    )]
+    name: String,
+    #[validate(
+        required.message("Nama cabang wajib diisi."),
+        max_length(255).message("Nama cabang maksimal 255 karakter.")
+    )]
+    branch_name: String,
+    #[validate(max_length(1000).message("Deskripsi maksimal 1000 karakter."))]
+    description: Option<String>,
+}
 
 const SORTABLE: [&str; 3] = ["code", "name", "branch_name"];
 
@@ -67,9 +84,7 @@ pub async fn destroy(
     mut bank: Bank,
     inertia: Inertia,
 ) -> laravel::Result<Redirect> {
-    if bank.deleted_at.is_some() {
-        return Err(laravel::abort(404));
-    }
+    ensure_active(&bank)?;
     let code = bank.code.clone();
     update!(bank {
         deleted_at: laravel::now(),
@@ -78,4 +93,53 @@ pub async fn destroy(
     .await?;
     inertia.flash("success", format!("Bank {code} dihapus."));
     Ok(Redirect::back())
+}
+
+pub async fn create() -> Page {
+    head::merge(Head::new().title("Tambah bank"));
+    inertia::render("banks/form", props! { bank => Option::<BankRow>::None })
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    inertia: Inertia,
+    Valid(input): Valid<BankForm>,
+) -> laravel::Result<Redirect> {
+    let bank = create!(Bank {
+        code: Bank::next_code().await?,
+        created_by: user.id as i64,
+        ..input
+    })
+    .await?;
+    inertia.flash("success", format!("Bank {} disimpan.", bank.code));
+    Ok(Redirect::to("/banks"))
+}
+
+pub async fn edit(bank: Bank) -> laravel::Result<Page> {
+    ensure_active(&bank)?;
+    head::merge(Head::new().title("Ubah bank"));
+    Ok(inertia::render("banks/form", props! { bank => BankRow::from(bank) }))
+}
+
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut bank: Bank,
+    inertia: Inertia,
+    Valid(input): Valid<BankForm>,
+) -> laravel::Result<Redirect> {
+    ensure_active(&bank)?;
+    update!(bank {
+        updated_by: user.id as i64,
+        ..input
+    })
+    .await?;
+    inertia.flash("success", format!("Bank {} diperbarui.", bank.code));
+    Ok(Redirect::to("/banks"))
+}
+
+fn ensure_active(bank: &Bank) -> laravel::Result<()> {
+    if bank.deleted_at.is_some() {
+        return Err(laravel::abort(404));
+    }
+    Ok(())
 }

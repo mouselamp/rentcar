@@ -180,3 +180,165 @@ async fn deleting_a_deleted_bank_returns_404(app: Application) -> laravel::Resul
         .assert_not_found();
     Ok(())
 }
+
+#[laravel::test]
+async fn bank_create_page_renders(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.get("/banks/create")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("banks/form")
+        .equals("bank", json!(null));
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_forms_require_login(app: Application) {
+    app.get("/banks/create").await.assert_redirect_to("/login");
+    app.post("/banks").await.assert_redirect_to("/login");
+    app.get("/banks/1/edit").await.assert_redirect_to("/login");
+    app.put("/banks/1").await.assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn storing_a_bank_generates_a_code_and_records_the_creator(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let saved = app
+        .post("/banks")
+        .acting_as(&user)
+        .from("/banks/create")
+        .form([
+            ("name", "Bank Baru"),
+            ("branch_name", "KCP Pusat"),
+            ("description", "Rekening operasional."),
+            ("code", "HACKED"),
+        ])
+        .await;
+    saved.assert_redirect_to("/banks");
+
+    let stored = Bank::query().filter(Bank::name.eq("Bank Baru")).first_or_fail().await?;
+    assert!(stored.code.starts_with("BNK") && stored.code.len() == 9);
+    assert!(stored.code[3..].chars().all(|c| c.is_ascii_digit()));
+    assert_eq!(stored.created_by, Some(user.id as i64));
+    assert_eq!(stored.branch_name, "KCP Pusat");
+    assert_eq!(stored.description.as_deref(), Some("Rekening operasional."));
+
+    app.get("/banks")
+        .with_cookies_from(&saved)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .flash("success", format!("Bank {} disimpan.", stored.code));
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_name_and_branch_are_required(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.post("/banks")
+        .acting_as(&user)
+        .from("/banks/create")
+        .form([("name", ""), ("branch_name", ""), ("description", "")])
+        .await
+        .assert_redirect_back_with_errors(&["name", "branch_name"])
+        .assert_invalid_messages(&[
+            ("name", "Nama wajib diisi."),
+            ("branch_name", "Nama cabang wajib diisi."),
+        ]);
+    assert_eq!(Bank::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_fields_have_length_limits(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let long = "x".repeat(256);
+    let note = "y".repeat(1001);
+    app.post("/banks")
+        .acting_as(&user)
+        .from("/banks/create")
+        .form([
+            ("name", long.as_str()),
+            ("branch_name", long.as_str()),
+            ("description", note.as_str()),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["name", "branch_name", "description"])
+        .assert_invalid_messages(&[
+            ("name", "Nama maksimal 255 karakter."),
+            ("branch_name", "Nama cabang maksimal 255 karakter."),
+            ("description", "Deskripsi maksimal 1000 karakter."),
+        ]);
+    Ok(())
+}
+
+#[laravel::test]
+async fn bank_edit_page_shows_the_bank(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let target = bank("TBNK000001", "Bank Alfa").await?;
+
+    app.get(format!("/banks/{}/edit", target.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("banks/form")
+        .equals("bank.id", target.id)
+        .equals("bank.code", "TBNK000001")
+        .equals("bank.name", "Bank Alfa");
+    Ok(())
+}
+
+#[laravel::test]
+async fn updating_a_bank_records_the_editor(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let target = bank("TBNK000001", "Bank Alfa").await?;
+
+    app.put(format!("/banks/{}", target.id))
+        .acting_as(&user)
+        .from(&format!("/banks/{}/edit", target.id))
+        .form([
+            ("name", "Bank Alfa Baru"),
+            ("branch_name", "Cabang Baru"),
+            ("description", ""),
+            ("code", "HACKED"),
+        ])
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("banks/index")
+        .flash("success", "Bank TBNK000001 diperbarui.");
+
+    let stored = Bank::query().filter(Bank::id.eq(target.id)).first_or_fail().await?;
+    assert_eq!(stored.code, "TBNK000001");
+    assert_eq!(stored.name, "Bank Alfa Baru");
+    assert_eq!(stored.branch_name, "Cabang Baru");
+    assert_eq!(stored.description, None);
+    assert_eq!(stored.updated_by, Some(user.id as i64));
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_or_updating_a_deleted_bank_returns_404(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut gone = bank("TBNK000001", "Bank Alfa").await?;
+    update!(gone {
+        deleted_at: laravel::now()
+    })
+    .await?;
+
+    app.get(format!("/banks/{}/edit", gone.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.put(format!("/banks/{}", gone.id))
+        .acting_as(&user)
+        .form([("name", "Bank X"), ("branch_name", "Cabang X")])
+        .await
+        .assert_not_found();
+    Ok(())
+}
