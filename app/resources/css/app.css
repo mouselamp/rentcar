@@ -1,14 +1,192 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
 @source '../js';
-
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
 
-@theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+/* Dark mode follows data-theme="dark" on <html> (or any ancestor). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Raw design tokens: light is the default, dark overrides. Values copied from the approved Rentcar Design System. */
+:root,
+[data-theme='light'] {
+    color-scheme: light;
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface-muted: #f0f3f7;
+    --surface-raised: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #7a879b;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-subtle: #5f6b7e;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --on-primary: #ffffff;
+    --primary-soft: #e8effd;
+    --primary-ink: #1d4ed8;
+    --focus-ring: #2563eb;
+    --success: #137036;
+    --success-soft: #e6f4ea;
+    --warning: #9a5408;
+    --warning-soft: #fdf3e1;
+    --danger: #c81e1e;
+    --danger-hover: #a51818;
+    --on-danger: #ffffff;
+    --danger-soft: #fdecec;
+    --info: #0369a1;
+    --info-soft: #e5f2fa;
+    --chart-1: #257de0;
+    --chart-2: #00b894;
+    --chart-3: #6a4ce2;
+    --chart-other: var(--border-strong);
+    --chart-axis: #c3cbd6;
+    --overlay: rgba(15, 23, 42, 0.45);
+    --rc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --rc-shadow-md: 0 6px 16px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.08);
+    --rc-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18);
+}
+[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0b111c;
+    --surface: #111a29;
+    --surface-muted: #172234;
+    --surface-raised: #1a263a;
+    --border: #243248;
+    --border-strong: #62728b;
+    --ink: #e6ebf3;
+    --ink-muted: #a3b0c2;
+    --ink-subtle: #8b9ab0;
+    --primary: #5b9bff;
+    --primary-hover: #80b3ff;
+    --on-primary: #0b111c;
+    --primary-soft: #16294a;
+    --primary-ink: #93bfff;
+    --focus-ring: #6aa6ff;
+    --success: #4ade80;
+    --success-soft: #0f2a1a;
+    --warning: #fbbf24;
+    --warning-soft: #2d2210;
+    --danger: #f87171;
+    --danger-hover: #fca5a5;
+    --on-danger: #0b111c;
+    --danger-soft: #341818;
+    --info: #38bdf8;
+    --info-soft: #0c2536;
+    --chart-1: #338ced;
+    --chart-2: #00a888;
+    --chart-3: #9887ef;
+    --chart-axis: #3a4a63;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --rc-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --rc-shadow-md: 0 6px 16px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --rc-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+/* Tailwind theme: utilities such as bg-surface, text-ink-muted, border-border-strong, shadow-md, rounded-lg, h-control-md, text-body. */
+@theme inline {
+    /* only Rentcar colours: Tailwind's default palette is switched off */
+    --color-*: initial;
+    /* colours (switch with the theme through the raw tokens above) */
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-surface-muted: var(--surface-muted);
+    --color-surface-raised: var(--surface-raised);
+    --color-border: var(--border);
+    --color-border-strong: var(--border-strong);
+    --color-ink: var(--ink);
+    --color-ink-muted: var(--ink-muted);
+    --color-ink-subtle: var(--ink-subtle);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-on-primary: var(--on-primary);
+    --color-primary-soft: var(--primary-soft);
+    --color-primary-ink: var(--primary-ink);
+    --color-focus-ring: var(--focus-ring);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-danger: var(--danger);
+    --color-danger-hover: var(--danger-hover);
+    --color-on-danger: var(--on-danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-info: var(--info);
+    --color-info-soft: var(--info-soft);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-other: var(--chart-other);
+    --color-chart-axis: var(--chart-axis);
+    --color-overlay: var(--overlay);
+
+    /* font */
+    --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* type styles: text-display, text-title, ... (size, line height, weight, tracking) */
+    --text-display: 24px;
+    --text-display--line-height: 32px;
+    --text-display--font-weight: 600;
+    --text-display--letter-spacing: -0.01em;
+    --text-title: 20px;
+    --text-title--line-height: 28px;
+    --text-title--font-weight: 600;
+    --text-title--letter-spacing: -0.01em;
+    --text-heading: 15px;
+    --text-heading--line-height: 22px;
+    --text-heading--font-weight: 600;
+    --text-body: 14px;
+    --text-body--line-height: 20px;
+    --text-body--font-weight: 400;
+    --text-body-strong: 14px;
+    --text-body-strong--line-height: 20px;
+    --text-body-strong--font-weight: 500;
+    --text-label: 13px;
+    --text-label--line-height: 18px;
+    --text-label--font-weight: 500;
+    --text-caption: 12px;
+    --text-caption--line-height: 16px;
+    --text-caption--font-weight: 500;
+
+    /* spacing: 4px base, so p-1 = space-1 (4px) ... p-12 = space-12 (48px) */
+    --spacing: 4px;
+
+    /* fixed sizes: h-control-md, h-control-sm, h-row, w-sidebar, w-sidebar-rail, h-header, h-control-touch */
+    --spacing-control-sm: 30px;
+    --spacing-control-md: 36px;
+    --spacing-row: 40px;
+    --spacing-sidebar: 232px;
+    --spacing-sidebar-rail: 64px;
+    --spacing-header: 56px;
+    --spacing-control-touch: 44px;
+    --spacing-control-touch-sm: 40px;
+
+    /* radius: rounded-sm 4 · rounded-md 6 · rounded-lg 8 · rounded-xl 12 · rounded-full */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-full: 9999px;
+
+    /* shadows (switch with the theme): shadow-sm, shadow-md, shadow-lg */
+    --shadow-sm: var(--rc-shadow-sm);
+    --shadow-md: var(--rc-shadow-md);
+    --shadow-lg: var(--rc-shadow-lg);
+
+    /* breakpoints (min-width): md 768 = tablet and up, lg 1024 = sidebar rail and up, xl 1280 = full desktop */
+    --breakpoint-md: 768px;
+    --breakpoint-lg: 1024px;
+    --breakpoint-xl: 1280px;
+}
+
+@layer base {
+    body {
+        @apply bg-bg text-ink font-sans text-body antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-focus-ring;
+    }
 }
