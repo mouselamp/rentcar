@@ -10,7 +10,11 @@ export function listParams(filters: ListFilters, changes: Partial<ListFilters> =
 }
 
 /** Search (debounced), sorting, paging and the loading flag shared by every list page. */
-export function useList(path: string, filters: ListFilters) {
+export function useList(
+    path: string,
+    filters: ListFilters,
+    page: { data: unknown[]; total: number; last_page: number },
+) {
     const [search, setSearch] = useState(filters.q ?? '');
     const [loading, setLoading] = useState(false);
     const latest = useRef(filters);
@@ -36,6 +40,17 @@ export function useList(path: string, filters: ListFilters) {
         }, 300);
         return () => window.clearTimeout(timer);
     }, [path, search]);
+
+    // After deleting the last row of the last page the requested page is empty while rows remain.
+    useEffect(() => {
+        if (page.data.length === 0 && page.total > 0) {
+            router.get(
+                path,
+                { ...listParams(latest.current), page: page.last_page },
+                { preserveState: true, preserveScroll: true, replace: true },
+            );
+        }
+    }, [path, page.data.length, page.total, page.last_page]);
 
     return {
         search,

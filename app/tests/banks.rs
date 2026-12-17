@@ -83,6 +83,9 @@ async fn bank_search_treats_wildcards_and_quotes_literally(app: Application) -> 
     let user = User::factory().create().await?;
     bank("TBNK000001", "Bank 100% Syariah").await?;
     bank("TBNK000002", "Bank 1000 Pulau").await?;
+    // "Amb" would match `a_b` and "O'Neil" must be found verbatim if the characters were not treated literally.
+    bank("TBNK000003", "Bank Ambon").await?;
+    bank("TBNK000004", "Bank O'Neil").await?;
 
     app.get("/banks?q=100%25")
         .acting_as(&user)
@@ -97,7 +100,13 @@ async fn bank_search_treats_wildcards_and_quotes_literally(app: Application) -> 
         .assert_ok()
         .assert_inertia()
         .equals("banks.total", 0);
-    app.get("/banks?q=O%27Neil").acting_as(&user).await.assert_ok();
+    app.get("/banks?q=O%27Neil")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("banks.total", 1)
+        .equals("banks.data.0.name", "Bank O'Neil");
     Ok(())
 }
 

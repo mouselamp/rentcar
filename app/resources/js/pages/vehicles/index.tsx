@@ -31,7 +31,7 @@ interface Props {
 }
 
 export default function VehiclesIndex({ vehicles, filters }: Props) {
-    const { search, setSearch, loading, visit, goToPage } = useList('/vehicles', filters);
+    const { search, setSearch, loading, visit, goToPage } = useList('/vehicles', filters, vehicles);
     const [target, setTarget] = useState<VehicleRow | null>(null);
     const [deleting, setDeleting] = useState(false);
 

@@ -41,3 +41,27 @@ async fn dev_seeder_creates_demo_data(app: Application) -> laravel::Result<()> {
     assert!(bookings > 0);
     Ok(())
 }
+
+#[laravel::test]
+async fn vehicles_without_insurance_carry_no_policy_data(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::database).await;
+
+    let uninsured = Vehicle::query()
+        .filter(Vehicle::insurance_status.eq(false))
+        .get()
+        .await?;
+    assert!(!uninsured.is_empty());
+    for vehicle in uninsured {
+        assert!(
+            vehicle.insurance_id.is_none()
+                && vehicle.insurance_type_id.is_none()
+                && vehicle.polis_number.is_none()
+                && vehicle.start_date.is_none()
+                && vehicle.end_date.is_none()
+                && vehicle.premi.is_none(),
+            "{} has policy data without insurance",
+            vehicle.code
+        );
+    }
+    Ok(())
+}

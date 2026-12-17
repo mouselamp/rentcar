@@ -107,6 +107,17 @@ export default function VehicleStatusReport({ rows, filters, options, today }: P
     const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
 
     useEffect(() => {
+        // An out-of-range page (for example a stale bookmark) has no rows although the report is not empty.
+        if (rows.data.length === 0 && rows.total > 0) {
+            router.get(
+                PATH,
+                { ...paramsOf(draftOf(filters)), page: rows.last_page },
+                { preserveState: true, preserveScroll: true, replace: true },
+            );
+        }
+    }, [filters, rows.data.length, rows.total, rows.last_page]);
+
+    useEffect(() => {
         const offStart = router.on('start', () => setLoading(true));
         const offFinish = router.on('finish', () => setLoading(false));
         return () => {

@@ -120,6 +120,7 @@ pub struct VehicleForm {
     #[validate(
         required_if(insurance_status, true).message("Premi wajib diisi bila asuransi aktif."),
         min_value(0).message("Premi tidak boleh negatif."),
+        max_value(9_999_999_999_999_i64).message("Premi maksimal 9.999.999.999.999."),
         invalid = "Premi harus berupa angka."
     )]
     premi: Option<Decimal>,
@@ -398,6 +399,20 @@ async fn form_options() -> laravel::Result<FormOptions> {
     })
 }
 
+impl VehicleForm {
+    /// A vehicle without insurance carries no policy data, so stale dates never raise document warnings.
+    fn clear_insurance_when_off(&mut self) {
+        if !self.insurance_status {
+            self.insurance_id = None;
+            self.insurance_type_id = None;
+            self.polis_number = None;
+            self.start_date = None;
+            self.end_date = None;
+            self.premi = None;
+        }
+    }
+}
+
 /// The variant must exist under the brand the user picked; rules cannot compare two columns.
 async fn ensure_variant_matches_brand(input: &VehicleForm) -> laravel::Result<()> {
     let matches = Variant::query()
@@ -432,8 +447,9 @@ pub async fn create() -> laravel::Result<Page> {
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     inertia: Inertia,
-    Valid(input): Valid<VehicleForm>,
+    Valid(mut input): Valid<VehicleForm>,
 ) -> laravel::Result<Redirect> {
+    input.clear_insurance_when_off();
     ensure_variant_matches_brand(&input).await?;
     let vehicle = create!(Vehicle {
         code: Vehicle::next_code().await?,
@@ -458,9 +474,10 @@ pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut vehicle: Vehicle,
     inertia: Inertia,
-    Valid(input): Valid<VehicleForm>,
+    Valid(mut input): Valid<VehicleForm>,
 ) -> laravel::Result<Redirect> {
     ensure_active(&vehicle)?;
+    input.clear_insurance_when_off();
     ensure_variant_matches_brand(&input).await?;
     update!(vehicle {
         updated_by: user.id as i64,

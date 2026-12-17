@@ -390,6 +390,7 @@ export default function VehicleForm({
                                         >
                                             <Combobox
                                                 id="v-insurer"
+                                                disabled={!insured}
                                                 name="insurance_id"
                                                 options={options.insurances}
                                                 defaultValue={vehicle?.insurance_id ?? null}
@@ -406,6 +407,7 @@ export default function VehicleForm({
                                         >
                                             <Combobox
                                                 id="v-ins-type"
+                                                disabled={!insured}
                                                 name="insurance_type_id"
                                                 options={options.insuranceTypes}
                                                 defaultValue={vehicle?.insurance_type_id ?? null}
@@ -422,6 +424,7 @@ export default function VehicleForm({
                                         >
                                             <TextInput
                                                 id="v-policy"
+                                                disabled={!insured}
                                                 name="polis_number"
                                                 defaultValue={vehicle?.polis_number ?? ''}
                                                 maxLength={255}
@@ -437,6 +440,7 @@ export default function VehicleForm({
                                         >
                                             <NumberInput
                                                 id="v-premi"
+                                                disabled={!insured}
                                                 name="premi"
                                                 defaultValue={vehicle?.premi}
                                                 decimals={2}
@@ -454,6 +458,7 @@ export default function VehicleForm({
                                         >
                                             <DateInput
                                                 id="v-ins-start"
+                                                disabled={!insured}
                                                 name="start_date"
                                                 defaultValue={vehicle?.start_date}
                                                 invalid={invalid('start_date')}
@@ -468,6 +473,7 @@ export default function VehicleForm({
                                         >
                                             <DateInput
                                                 id="v-ins-end"
+                                                disabled={!insured}
                                                 name="end_date"
                                                 defaultValue={vehicle?.end_date}
                                                 invalid={invalid('end_date')}

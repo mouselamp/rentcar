@@ -640,3 +640,81 @@ async fn editing_or_updating_a_deleted_vehicle_returns_404(app: Application) -> 
         .assert_not_found();
     Ok(())
 }
+
+#[laravel::test]
+async fn insurance_fields_are_cleared_when_insurance_is_off(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let c = catalog().await?;
+    let mut fields = form(&c, &[]);
+    for (key, value) in insurance_fields(&c) {
+        fields.insert(key.to_string(), value);
+    }
+    fields.insert("insurance_status".into(), "false".into());
+
+    app.post("/vehicles")
+        .acting_as(&user)
+        .from("/vehicles/create")
+        .form(&fields)
+        .await
+        .assert_redirect_to("/vehicles");
+    let stored = Vehicle::query().first_or_fail().await?;
+    assert!(!stored.insurance_status);
+    assert_eq!(stored.insurance_id, None);
+    assert_eq!(stored.insurance_type_id, None);
+    assert_eq!(stored.polis_number, None);
+    assert_eq!(stored.start_date, None);
+    assert_eq!(stored.end_date, None);
+    assert_eq!(stored.premi, None);
+
+    // Switching insurance off on an insured vehicle clears the old policy as well.
+    let mut insured = form(&c, &[("plate", "B 7777 ZZ")]);
+    for (key, value) in insurance_fields(&c) {
+        insured.insert(key.to_string(), value);
+    }
+    app.post("/vehicles")
+        .acting_as(&user)
+        .form(&insured)
+        .await
+        .assert_redirect_to("/vehicles");
+    let policy = Vehicle::query()
+        .filter(Vehicle::plate.eq("B 7777 ZZ"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(policy.polis_number.as_deref(), Some("POL-0001"));
+    fields.insert("plate".into(), "B 7777 ZZ".into());
+    app.put(format!("/vehicles/{}", policy.id))
+        .acting_as(&user)
+        .from(&format!("/vehicles/{}/edit", policy.id))
+        .form(&fields)
+        .await
+        .assert_redirect_to("/vehicles");
+    let updated = Vehicle::query()
+        .filter(Vehicle::id.eq(policy.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(updated.polis_number, None);
+    assert_eq!(updated.end_date, None);
+    assert_eq!(updated.premi, None);
+    Ok(())
+}
+
+#[laravel::test]
+async fn oversized_premi_is_rejected_per_field_not_with_a_500(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let c = catalog().await?;
+    let mut fields = form(&c, &[]);
+    for (key, value) in insurance_fields(&c) {
+        fields.insert(key.to_string(), value);
+    }
+    fields.insert("premi".into(), "100000000000000".into());
+
+    app.post("/vehicles")
+        .acting_as(&user)
+        .from("/vehicles/create")
+        .form(&fields)
+        .await
+        .assert_redirect_back_with_errors(&["premi"])
+        .assert_invalid_messages(&[("premi", "Premi maksimal 9.999.999.999.999.")]);
+    assert_eq!(Vehicle::query().count().await?, 0);
+    Ok(())
+}

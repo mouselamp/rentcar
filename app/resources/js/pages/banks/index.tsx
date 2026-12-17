@@ -26,7 +26,7 @@ interface Props {
 }
 
 export default function BanksIndex({ banks, filters }: Props) {
-    const { search, setSearch, loading, visit, goToPage } = useList('/banks', filters);
+    const { search, setSearch, loading, visit, goToPage } = useList('/banks', filters, banks);
     const [target, setTarget] = useState<BankRow | null>(null);
     const [deleting, setDeleting] = useState(false);
 

@@ -118,6 +118,7 @@ pub async fn database() -> laravel::Result<()> {
             let number = index + 1;
             let inactive = index % 8 == 0;
             let registration_expired = today.checked_add(Span::new().days((index as i64 - 6) * 5))?;
+            let insured = index % 6 != 0;
             let vehicle = create!(Vehicle {
                 code: Vehicle::next_code().await?,
                 plate: format!("B {} ZQR", 1_200 + number),
@@ -138,13 +139,13 @@ pub async fn database() -> laravel::Result<()> {
                 kir_expired: registration_expired.checked_add(Span::new().months(2))?,
                 last_km: 12_500 + index as i64 * 1_250,
                 last_km_date: today,
-                insurance_id: insurers[index % insurers.len()].id,
-                polis_number: format!("POL-{number:05}"),
-                start_date: today.checked_sub(Span::new().months(8))?,
-                end_date: today.checked_add(Span::new().months(4))?,
-                insurance_type_id: insurance_types[index % insurance_types.len()].id,
-                premi: Decimal::from(1_200_000 + index as i64 * 25_000),
-                insurance_status: index % 6 != 0,
+                insurance_id: insured.then(|| insurers[index % insurers.len()].id),
+                polis_number: insured.then(|| format!("POL-{number:05}")),
+                start_date: insured.then(|| today.checked_sub(Span::new().months(8))).transpose()?,
+                end_date: insured.then(|| today.checked_add(Span::new().months(4))).transpose()?,
+                insurance_type_id: insured.then(|| insurance_types[index % insurance_types.len()].id),
+                premi: insured.then(|| Decimal::from(1_200_000 + index as i64 * 25_000)),
+                insurance_status: insured,
                 created_by: author,
             })
             .await?;
