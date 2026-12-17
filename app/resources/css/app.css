@@ -190,3 +190,48 @@
         @apply outline-2 outline-offset-2 outline-focus-ring;
     }
 }
+
+/* Dashboard layout classes from the design handoff. Plain media queries keep them independent of utility ordering. */
+@layer components {
+    .rc-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .rc-grid-kpi {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .rc-grid-2-1,
+    .rc-grid-3-2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+    }
+
+    @media (min-width: 768px) {
+        .rc-grid-kpi {
+            gap: 16px;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .rc-grid-2-1 {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        }
+
+        .rc-grid-3-2 {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .rc-grid-kpi {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+}
