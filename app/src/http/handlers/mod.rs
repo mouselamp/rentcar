@@ -3,3 +3,4 @@ pub mod dashboard;
 pub mod passwords;
 pub mod profile;
 pub mod sessions;
+pub mod vehicles;

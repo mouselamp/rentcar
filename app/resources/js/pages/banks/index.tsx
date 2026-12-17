@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { TextInput } from '@/components/text-input';
 import AppLayout from '@/layouts/app-layout';
+import { useList } from '@/lib/use-list';
 import type { ListFilters, Paginator } from '@/types';
 
 interface BankRow {
@@ -24,45 +25,10 @@ interface Props {
     filters: ListFilters;
 }
 
-function listUrl(filters: ListFilters, changes: Partial<ListFilters>) {
-    const next = { ...filters, ...changes };
-    const params: Record<string, string | number> = { sort: next.sort, dir: next.dir, per_page: next.per_page };
-    if (next.q) params.q = next.q;
-    return params;
-}
-
 export default function BanksIndex({ banks, filters }: Props) {
-    const [search, setSearch] = useState(filters.q ?? '');
-    const [loading, setLoading] = useState(false);
+    const { search, setSearch, loading, visit, goToPage } = useList('/banks', filters);
     const [target, setTarget] = useState<BankRow | null>(null);
     const [deleting, setDeleting] = useState(false);
-    const filtersRef = useRef(filters);
-    filtersRef.current = filters;
-
-    useEffect(() => {
-        const offStart = router.on('start', () => setLoading(true));
-        const offFinish = router.on('finish', () => setLoading(false));
-        return () => {
-            offStart();
-            offFinish();
-        };
-    }, []);
-
-    useEffect(() => {
-        if (search.trim() === (filtersRef.current.q ?? '')) return;
-        const timer = window.setTimeout(() => {
-            router.get('/banks', listUrl(filtersRef.current, { q: search.trim() || null }), {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            });
-        }, 300);
-        return () => window.clearTimeout(timer);
-    }, [search]);
-
-    function visit(changes: Partial<ListFilters>) {
-        router.get('/banks', listUrl(filters, changes), { preserveState: true, preserveScroll: true });
-    }
 
     const offset = (banks.current_page - 1) * banks.per_page;
     const columns: Column<BankRow>[] = [
@@ -179,13 +145,7 @@ export default function BanksIndex({ banks, filters }: Props) {
                     total={banks.total}
                     page={banks.current_page}
                     perPage={banks.per_page}
-                    onPageChange={(page) =>
-                        router.get(
-                            '/banks',
-                            { ...listUrl(filters, {}), page },
-                            { preserveState: true, preserveScroll: true },
-                        )
-                    }
+                    onPageChange={goToPage}
                     onPerPageChange={(perPage) => visit({ per_page: perPage })}
                 />
             </Card>

@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{banks, dashboard, passwords, profile, sessions};
+use crate::http::handlers::{banks, dashboard, passwords, profile, sessions, vehicles};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -16,6 +16,7 @@ pub fn routes(route: &mut Router) {
         route.get("/profile", profile::edit);
         route.put("/profile/password", passwords::update);
         resource!(banks);
+        resource!(vehicles);
     });
 
     route.fallback(async || laravel::abort(404));
