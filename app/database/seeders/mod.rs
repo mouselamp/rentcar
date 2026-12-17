@@ -8,6 +8,9 @@ use crate::models::{
 };
 use crate::support::calendar;
 
+pub mod benchmark;
+pub use benchmark::benchmark;
+
 const MANUFACTURERS: [&str; 6] = [
     "Arunika",
     "Cakra",
