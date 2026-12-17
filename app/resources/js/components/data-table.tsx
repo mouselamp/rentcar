@@ -314,7 +314,7 @@ export function DataTable<Row>({
 
     const colSpan = columns.length + (actions ? 1 : 0);
     return (
-        <div className={['overflow-x-auto', className].filter(Boolean).join(' ')}>
+        <div className={['relative overflow-x-auto', className].filter(Boolean).join(' ')}>
             <table
                 aria-busy={loading || undefined}
                 className="w-full border-separate border-spacing-0 text-body tabular-nums"
