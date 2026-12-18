@@ -5,7 +5,8 @@ use laravel::{Application, inertia};
 use spatie_pdf::drivers::GotenbergDriver;
 use spatie_pdf::{PdfBuilder, PdfFactory, service_provider};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::config::rentcar::Rentcar;
+use crate::http::middleware::{HandleInertiaRequests, query_profile};
 use crate::models::ActiveUsers;
 use crate::routes;
 
@@ -32,7 +33,19 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .booted(async |app| {
+            if app
+                .config()
+                .get::<Rentcar>()
+                .is_some_and(Rentcar::benchmark_profile_enabled)
+            {
+                query_profile::listen();
+            }
+        })
+        .with_middleware(|middleware, config| {
+            if config.get::<Rentcar>().is_some_and(Rentcar::benchmark_profile_enabled) {
+                middleware.append(query_profile::query_profile);
+            }
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
