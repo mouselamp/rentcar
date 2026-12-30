@@ -86,6 +86,9 @@ jobs:
               run: npm run check
 
             - name: Unit tests
+              env:
+                  # Vitest loads the Vite config in serve mode, which laravel-vite-plugin rejects when CI is set.
+                  LARAVEL_BYPASS_ENV_CHECK: '1'
               run: npm test
 
             - name: Build assets
